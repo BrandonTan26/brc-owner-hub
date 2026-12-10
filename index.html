@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BRC TECH - Owner Central Hub v2.2</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg: #070a14; --sidebar-bg: #0b1120; --card-bg: rgba(15, 23, 42, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08); --text: #f8fafc; --text-muted: #94a3b8;
+      --accent-grad: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+      --accent-glow: rgba(168, 85, 247, 0.25); --primary: #06b6d4;
+      --input-bg: rgba(2, 6, 23, 0.7); --badge-bg: rgba(255, 255, 255, 0.05);
+      --danger: #f43f5e; --success: #10b981; --warning: #f59e0b;
+    }
+    [data-theme="light"] {
+      --bg: #f1f5f9; --sidebar-bg: #ffffff; --card-bg: rgba(255, 255, 255, 0.95);
+      --card-border: rgba(0, 0, 0, 0.08); --text: #0f172a; --text-muted: #64748b;
+      --accent-grad: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+      --accent-glow: rgba(99, 102, 241, 0.15); --primary: #6366f1;
+      --input-bg: #f8fafc; --badge-bg: #e2e8f0;
+    }
+    [data-theme="neon"] {
+      --bg: #020205; --sidebar-bg: #060713; --card-bg: rgba(10, 11, 26, 0.9);
+      --card-border: rgba(255, 0, 127, 0.35); --text: #00f0ff; --text-muted: #ff77c6;
+      --accent-grad: linear-gradient(135deg, #ff007f 0%, #00f0ff 100%);
+      --accent-glow: rgba(255, 0, 127, 0.4); --primary: #ff007f;
+      --input-bg: rgba(18, 14, 36, 0.85); --badge-bg: rgba(255, 0, 127, 0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; transition: 0.3s; }
+
+    #adminAuth { position: fixed; inset: 0; background: var(--bg); z-index: 99999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+    .auth-card-modal { background: var(--card-bg); padding: 40px; border-radius: 28px; border: 1px solid var(--card-border); text-align: center; width: 380px; box-shadow: 0 25px 60px var(--accent-glow); }
+    .auth-card-modal input { width: 100%; padding: 14px; margin: 20px 0; border-radius: 14px; border: 1px solid var(--card-border); background: var(--input-bg); color: var(--text); text-align: center; font-size: 18px; outline: none; letter-spacing: 2px; }
+
+    .sidebar { width: 290px; background: var(--sidebar-bg); border-right: 1px solid var(--card-border); display: flex; flex-direction: column; transition: all 0.3s; z-index: 100; }
+    .sidebar.closed { margin-left: -290px; }
+    .side-header { padding: 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); }
+    .side-brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 15px; }
+    .side-brand i { color: var(--primary); }
+    .side-nav { flex: 1; padding: 20px 14px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+    .nav-link { padding: 14px 18px; border-radius: 14px; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; transition: 0.2s; }
+    .nav-link-left { display: flex; align-items: center; gap: 12px; }
+    .nav-link:hover, .nav-link.active { background: var(--accent-grad); color: #fff; box-shadow: 0 8px 20px var(--accent-glow); }
+    .nav-pill-count { background: var(--badge-bg); padding: 2px 8px; border-radius: 8px; font-size: 11px; }
+    .side-footer { padding: 16px; border-top: 1px solid var(--card-border); }
+
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+    .top-header { height: 72px; border-bottom: 1px solid var(--card-border); display: flex; align-items: center; justify-content: space-between; padding: 0 28px; background: var(--sidebar-bg); }
+    .top-left { display: flex; align-items: center; gap: 16px; }
+    .toggle-sidebar-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .theme-toggle-box { background: var(--input-bg); border: 1px solid var(--card-border); border-radius: 20px; display: flex; padding: 3px; gap: 4px; }
+    .theme-btn { background: none; border: none; color: var(--text-muted); padding: 6px 12px; border-radius: 14px; cursor: pointer; font-size: 13px; }
+    .theme-btn.active { background: var(--accent-grad); color: #fff; }
+
+    .btn { padding: 9px 14px; border-radius: 10px; border: none; cursor: pointer; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-sync { background: var(--accent-grad); color: white; }
+    .btn-acc { background: var(--success); color: white; }
+    .btn-rej { background: var(--danger); color: white; }
+    .btn-extend { background: var(--warning); color: white; }
+    .btn-logout { background: rgba(244, 63, 94, 0.12); color: var(--danger); border: 1px solid rgba(244, 63, 94, 0.3); }
+
+    .content-body { flex: 1; padding: 28px; overflow-y: auto; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; margin-bottom: 26px; }
+    .kpi-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px; padding: 20px; display: flex; align-items: center; justify-content: space-between; }
+    .kpi-info h5 { font-size: 12px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    .kpi-info h2 { font-size: 28px; font-weight: 900; }
+    .kpi-icon { width: 50px; height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--badge-bg); color: var(--primary); }
+
+    .card-panel { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px; padding: 26px; margin-bottom: 24px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; }
+    .panel-header h3 { font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .panel-badge { background: var(--badge-bg); font-size: 11px; padding: 4px 10px; border-radius: 8px; color: var(--text-muted); }
+
+    .table-responsive { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { padding: 14px 16px; text-align: left; color: var(--text-muted); font-weight: 700; border-bottom: 1px solid var(--card-border); font-size: 11px; text-transform: uppercase; }
+    td { padding: 14px 16px; border-bottom: 1px solid var(--card-border); vertical-align: middle; }
+    tbody tr:hover { background: var(--badge-bg); }
+
+    .chip { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+    .chip-green { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+    .chip-amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+    .chip-cyan { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 10000; backdrop-filter: blur(6px); }
+    .modal-box { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 24px; padding: 30px; width: 420px; box-shadow: 0 25px 60px var(--accent-glow); }
+  </style>
+</head>
+<body data-theme="dark">
+
+  <div id="adminAuth">
+    <div class="auth-card-modal">
+      <div style="width: 70px; height: 70px; margin: 0 auto 16px; border-radius: 20px; background: var(--badge-bg); display: flex; align-items: center; justify-content: center;">
+        <i class="fa-solid fa-shield-halved fa-2x" style="color: var(--primary);"></i>
+      </div>
+      <h2 style="font-size: 22px; font-weight: 900;">BRC TECH OWNER HUB</h2>
+      <p style="color: var(--text-muted); font-size: 13px; margin-top: 6px;">Verifikasi Server-Side v2.2</p>
+      <input type="password" id="inputPinAdmin" placeholder="Masukkan PIN Owner" autofocus onkeydown="if(event.key==='Enter') verifyOwner()">
+      <button id="btnOwnerLogin" class="btn btn-sync" style="width: 100%; justify-content: center; padding: 14px; border-radius: 14px;" onclick="verifyOwner()">
+        <i class="fa-solid fa-key"></i> Buka Akses Pusat
+      </button>
+    </div>
+  </div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-header">
+      <div class="side-brand"><i class="fa-solid fa-cube fa-lg"></i> <span>BRC HUB V.2.2</span></div>
+      <div class="toggle-sidebar-btn" onclick="toggleSidebar()"><i class="fa-solid fa-xmark"></i></div>
+    </div>
+
+    <nav class="side-nav">
+      <div class="nav-link active" onclick="showSection('secPendaftaran', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-user-plus"></i> <span>ACC Pendaftaran</span></div>
+        <span class="nav-pill-count" id="countBadgePending">0</span>
+      </div>
+      <div class="nav-link" onclick="showSection('secUserAktif', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-store"></i> <span>User Aktif</span></div>
+        <span class="nav-pill-count" id="countBadgeAktif">0</span>
+      </div>
+      <div class="nav-link" onclick="showSection('secUserHabis', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-hourglass-half"></i> <span>User Mau Habis</span></div>
+        <span class="nav-pill-count" id="countBadgeHabis" style="color:var(--warning);">0</span>
+      </div>
+      <div class="nav-link" onclick="showSection('secDataUser', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-mobile-screen-button"></i> <span>Data Device & GPS</span></div>
+      </div>
+      <div class="nav-link" onclick="showSection('secPengaturan', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-shield-halved"></i> <span>46 Modul Server</span></div>
+        <span class="nav-pill-count" id="countBadgeModules">46</span>
+      </div>
+    </nav>
+
+    <div class="side-footer">
+      <button class="btn btn-logout" style="width: 100%; justify-content: center; padding: 12px;" onclick="handleLogoutOwner()">
+        <i class="fa-solid fa-power-off"></i> Logout Owner
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="top-header">
+      <div class="top-left">
+        <div class="toggle-sidebar-btn" onclick="toggleSidebar()"><i class="fa-solid fa-bars"></i></div>
+        <div>
+          <h3 id="pageTitle" style="font-size: 16px; font-weight: 800;">ACC Permohonan Pendaftaran</h3>
+          <div style="font-size: 10px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+            <span style="width:6px; height:6px; border-radius:50%; background:var(--success); display:inline-block;"></span>
+            BRC TECH SERVER NODE: LOCKED & ONLINE
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="theme-toggle-box">
+          <button class="theme-btn" onclick="setTheme('light', this)"><i class="fa-solid fa-sun"></i></button>
+          <button class="theme-btn active" onclick="setTheme('dark', this)"><i class="fa-solid fa-moon"></i></button>
+          <button class="theme-btn" onclick="setTheme('neon', this)"><i class="fa-solid fa-bolt"></i></button>
+        </div>
+        <button class="btn btn-sync" onclick="loadData()"><i class="fa-solid fa-rotate"></i> Sync Realtime</button>
+        <button class="btn btn-logout" onclick="handleLogoutOwner()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Keluar</button>
+      </div>
+    </header>
+
+    <main class="content-body">
+      <section class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-info"><h5>Pending ACC</h5><h2 id="kpiPending">0</h2></div><div class="kpi-icon" style="color:#06b6d4;"><i class="fa-solid fa-user-clock"></i></div></div>
+        <div class="kpi-card"><div class="kpi-info"><h5>Toko Aktif</h5><h2 id="kpiAktif">0</h2></div><div class="kpi-icon" style="color:var(--success);"><i class="fa-solid fa-circle-check"></i></div></div>
+        <div class="kpi-card"><div class="kpi-info"><h5>Masa Sewa Kritis</h5><h2 id="kpiHabis">0</h2></div><div class="kpi-icon" style="color:var(--warning);"><i class="fa-solid fa-bell"></i></div></div>
+        <div class="kpi-card"><div class="kpi-info"><h5>Modul API Terkunci</h5><h2 id="kpiModul">46</h2></div><div class="kpi-icon" style="color:#a855f7;"><i class="fa-solid fa-cubes"></i></div></div>
+      </section>
+
+      <div id="secPendaftaran" class="section">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-clipboard-check" style="color:var(--primary);"></i> Permohonan Masuk Client</h3>
+            <span class="panel-badge">Menunggu Verifikasi & Persetujuan</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Kode Toko</th><th>Nama Toko</th><th>Catatan / Nama</th><th>No. WhatsApp</th><th>Lokasi GPS</th><th>Aksi Keputusan</th></tr></thead>
+              <tbody id="tbodyPending"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="secUserAktif" class="section" style="display:none;">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-shield-check" style="color:var(--success);"></i> Daftar Toko Aktif</h3>
+            <span class="panel-badge">Kendali Akses & Reset Perangkat</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Kode Toko</th><th>Nama Toko</th><th>Paket</th><th>Kadaluarsa</th><th>Kontrol</th></tr></thead>
+              <tbody id="tbodyAktif"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="secUserHabis" class="section" style="display:none;">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-clock-rotate-left" style="color:var(--warning);"></i> Peringatan Masa Sewa (&le; 7 Hari)</h3>
+            <span class="panel-badge">Perpanjangan Cepat</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Kode Toko</th><th>Nama Toko</th><th>Sisa Waktu</th><th>Aksi Perpanjang</th></tr></thead>
+              <tbody id="tbodyHabis"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="secDataUser" class="section" style="display:none;">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-fingerprint" style="color:var(--primary);"></i> Security Node: Device & GPS Toko</h3>
+            <span class="panel-badge">Reset HP & Hapus Data Dummy</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>Kode</th><th>Toko</th><th>Device ID</th><th>Info HP</th><th>Titik Google Maps</th><th>Aksi</th></tr></thead>
+              <tbody id="tbodyDevice"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="secPengaturan" class="section" style="display:none;">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-lock" style="color:var(--success);"></i> Katalog 46 Modul API Internal (Anti-Bocor)</h3>
+            <span class="panel-badge">Semua API berjalan lewat Proxy Server tanpa Iframe</span>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead><tr><th>No</th><th>ID Modul</th><th>Nama Modul Laporan</th><th>Status Keamanan</th></tr></thead>
+              <tbody id="tbodyModules"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="accModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="font-size:18px; font-weight:800;">Konfirmasi Durasi Sewa</h3>
+        <i class="fa-solid fa-xmark" style="cursor:pointer;" onclick="closeAccModal()"></i>
+      </div>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:18px;">Pilih durasi aktivasi akun:</p>
+      <select id="modalDurasiSelect" style="width:100%; padding:14px; border-radius:12px; background:var(--input-bg); color:var(--text); border:1px solid var(--card-border); margin-bottom:20px; outline:none; font-weight:700;">
+        <option value="1 BULAN">1 Bulan</option>
+        <option value="3 BULAN">3 Bulan</option>
+        <option value="6 BULAN">6 Bulan</option>
+        <option value="PERMANENT">Permanent</option>
+      </select>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn" onclick="closeAccModal()" style="background:var(--badge-bg); color:var(--text);">Batal</button>
+        <button class="btn btn-acc" onclick="submitAccConfirm()"><i class="fa-solid fa-check"></i> Konfirmasi & Aktifkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbxcRPB-4h3ptAYHUD0b_dADNIhdmUx8xe-7rN6kHGg4ENAzAAIjlLD3Lm9O0YYVNFMgjg/exec";
+    let targetKodeSelected = null;
+
+    function setTheme(mode, elem) {
+      document.body.setAttribute('data-theme', mode);
+      document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+      elem.classList.add('active');
+      localStorage.setItem('_brc_owner_theme', mode);
+    }
+
+    const savedTheme = localStorage.getItem('_brc_owner_theme');
+    if (savedTheme) {
+      document.body.setAttribute('data-theme', savedTheme);
+      setTimeout(() => {
+        document.querySelectorAll('.theme-btn').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('onclick').includes(savedTheme));
+        });
+      }, 50);
+    }
+
+    async function callOwnerApi(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    async function verifyOwner() {
+      const pin = document.getElementById('inputPinAdmin').value.trim();
+      if (!pin) return alert("Masukkan PIN Owner!");
+      const btn = document.getElementById('btnOwnerLogin');
+      btn.disabled = true; btn.innerText = "Memverifikasi...";
+      try {
+        const data = await callOwnerApi({ action: 'owner_login', pin });
+        if (data.success) {
+          sessionStorage.setItem('_brc_owner_token', data.owner_token);
+          document.getElementById('adminAuth').style.display = 'none';
+          loadData();
+        } else {
+          alert(data.message || "PIN Owner Tidak Valid!");
+        }
+      } catch {
+        alert("Gagal terhubung ke server.");
+      }
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-key"></i> Buka Akses Pusat';
+    }
+
+    window.addEventListener('load', () => {
+      if (sessionStorage.getItem('_brc_owner_token')) {
+        document.getElementById('adminAuth').style.display = 'none';
+        loadData();
+      }
+    });
+
+    function handleLogoutOwner() {
+      if (confirm("Keluar dari Dashboard Owner?")) {
+        sessionStorage.removeItem('_brc_owner_token');
+        location.reload();
+      }
+    }
+
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('closed'); }
+
+    function showSection(id, elem) {
+      document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+      document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+      document.getElementById(id).style.display = 'block';
+      elem.classList.add('active');
+      document.getElementById('pageTitle').innerText = elem.querySelector('span').innerText;
+    }
+
+    async function loadData() {
+      try {
+        const data = await callOwnerApi({
+          action: 'owner_get_data',
+          owner_token: sessionStorage.getItem('_brc_owner_token')
+        });
+        if (data.auth_error) {
+          sessionStorage.removeItem('_brc_owner_token');
+          location.reload();
+          return;
+        }
+        if (data.success) renderDashboard(data.users || [], data.modules || []);
+      } catch {
+        alert("Gagal menghubungkan ke server Google Sheets!");
+      }
+    }
+
+    function renderDashboard(users, modules) {
+      const now = new Date();
+      const pendingUsers = users.filter(u => u.status === 'PENDING');
+      const activeUsers  = users.filter(u => u.status === 'ACTIVE');
+      const nearExpUsers = activeUsers.filter(u => u.durasi !== 'PERMANENT' && u.expired_at).filter(u => {
+        const diffDays = Math.ceil((new Date(u.expired_at) - now) / (1000 * 60 * 60 * 24));
+        return diffDays <= 7;
+      });
+
+      document.getElementById('kpiPending').innerText = pendingUsers.length;
+      document.getElementById('kpiAktif').innerText = activeUsers.length;
+      document.getElementById('kpiHabis').innerText = nearExpUsers.length;
+      document.getElementById('kpiModul').innerText = modules.length;
+
+      document.getElementById('countBadgePending').innerText = pendingUsers.length;
+      document.getElementById('countBadgeAktif').innerText = activeUsers.length;
+      document.getElementById('countBadgeHabis').innerText = nearExpUsers.length;
+      document.getElementById('countBadgeModules').innerText = modules.length;
+
+      document.getElementById('tbodyPending').innerHTML = pendingUsers.length === 0
+        ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permohonan pendaftaran baru.</td></tr>'
+        : pendingUsers.map(u => `
+          <tr>
+            <td><span class="chip chip-cyan"><b>${u.kode_toko}</b></span></td>
+            <td><b>${u.nama_toko}</b></td>
+            <td>${u.catatan || '-'}</td>
+            <td><a href="https://wa.me/${u.no_wa.replace(/^0/, '62')}" target="_blank" style="color:var(--primary);text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> ${u.no_wa}</a></td>
+            <td><a href="https://maps.google.com/?q=${u.lat},${u.lng}" target="_blank" style="color:#10b981;font-weight:700;text-decoration:none;"><i class="fa-solid fa-location-dot"></i> Buka Maps</a></td>
+            <td>
+              <button class="btn btn-acc" onclick="openAccModal('${u.kode_toko}', '${u.durasi || '1 BULAN'}')"><i class="fa-solid fa-check"></i> ACC</button>
+              <button class="btn btn-rej" onclick="updateStatus('${u.kode_toko}', 'REJECTED', '${u.durasi}')"><i class="fa-solid fa-xmark"></i> Tolak</button>
+              <button class="btn btn-rej" onclick="deleteUser('${u.kode_toko}')" title="Hapus"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+
+      document.getElementById('tbodyAktif').innerHTML = activeUsers.length === 0
+        ? '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:30px;">Belum ada user aktif.</td></tr>'
+        : activeUsers.map(u => `
+          <tr>
+            <td><b>${u.kode_toko}</b></td>
+            <td><b>${u.nama_toko}</b></td>
+            <td><span class="chip chip-cyan">${u.durasi}</span></td>
+            <td>${u.expired_at ? new Date(u.expired_at).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'}) : '<span class="chip chip-green">Permanen</span>'}</td>
+            <td>
+              <button class="btn btn-extend" onclick="resetDevice('${u.kode_toko}')"><i class="fa-solid fa-mobile-screen"></i> Reset HP</button>
+              <button class="btn btn-rej" onclick="updateStatus('${u.kode_toko}', 'BLOCKED', '${u.durasi}')"><i class="fa-solid fa-ban"></i> Blokir</button>
+              <button class="btn btn-rej" onclick="deleteUser('${u.kode_toko}')"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+
+      document.getElementById('tbodyHabis').innerHTML = nearExpUsers.length === 0
+        ? '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:30px;">Semua paket sewa dalam masa aman.</td></tr>'
+        : nearExpUsers.map(u => {
+          const diffDays = Math.ceil((new Date(u.expired_at) - now) / (1000 * 60 * 60 * 24));
+          return `
+            <tr>
+              <td><b>${u.kode_toko}</b></td>
+              <td><b>${u.nama_toko}</b></td>
+              <td><span class="chip chip-amber">${diffDays <= 0 ? 'Habis Hari Ini' : diffDays + ' Hari Tersisa'}</span></td>
+              <td><button class="btn btn-extend" onclick="openAccModal('${u.kode_toko}', '1 BULAN')"><i class="fa-solid fa-clock-rotate-left"></i> Perpanjang</button></td>
+            </tr>
+          `;
+        }).join('');
+
+      document.getElementById('tbodyDevice').innerHTML = users.length === 0
+        ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Belum ada data perangkat.</td></tr>'
+        : users.map(u => `
+          <tr>
+            <td><b>${u.kode_toko}</b></td>
+            <td>${u.nama_toko}</td>
+            <td><code style="background:var(--input-bg);padding:4px 8px;border-radius:6px;font-size:11px;">${u.device_id || '-'}</code></td>
+            <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${u.device_info || '-'}">${u.device_info || '-'}</td>
+            <td><a href="https://maps.google.com/?q=${u.lat},${u.lng}" target="_blank" style="color:var(--primary);text-decoration:none;"><i class="fa-solid fa-map-pin"></i> (${u.lat}, ${u.lng})</a></td>
+            <td>
+              <button class="btn btn-extend" onclick="resetDevice('${u.kode_toko}')"><i class="fa-solid fa-rotate-left"></i> Reset HP</button>
+              <button class="btn btn-rej" onclick="deleteUser('${u.kode_toko}')"><i class="fa-solid fa-trash"></i></button>
+            </td>
+          </tr>
+        `).join('');
+
+      document.getElementById('tbodyModules').innerHTML = modules.map((m, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td><code>${m.id}</code></td>
+          <td><b>${m.nama_modul}</b></td>
+          <td><span class="chip chip-green"><i class="fa-solid fa-lock"></i> Server Proxy Terkunci</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function openAccModal(kode, durasi) {
+      targetKodeSelected = kode;
+      document.getElementById('modalDurasiSelect').value = ['1 BULAN','3 BULAN','6 BULAN','PERMANENT'].includes(durasi) ? durasi : '1 BULAN';
+      document.getElementById('accModal').style.display = 'flex';
+    }
+    function closeAccModal() { document.getElementById('accModal').style.display = 'none'; }
+
+    async function submitAccConfirm() {
+      const durasi = document.getElementById('modalDurasiSelect').value;
+      await updateStatus(targetKodeSelected, 'ACTIVE', durasi);
+      closeAccModal();
+    }
+
+    async function updateStatus(kode, status, durasi) {
+      await callOwnerApi({
+        action: 'owner_update_user',
+        owner_token: sessionStorage.getItem('_brc_owner_token'),
+        kode_toko: kode, status, durasi
+      });
+      loadData();
+    }
+
+    async function resetDevice(kode) {
+      if (!confirm(`Reset perangkat (HP) untuk toko '${kode}'?`)) return;
+      const data = await callOwnerApi({
+        action: 'owner_reset_device',
+        owner_token: sessionStorage.getItem('_brc_owner_token'),
+        kode_toko: kode
+      });
+      alert(data.message || "Device direset!");
+      loadData();
+    }
+
+    async function deleteUser(kode) {
+      if (!confirm(`Hapus permanen toko '${kode}' dari Google Sheet?`)) return;
+      const data = await callOwnerApi({
+        action: 'owner_delete_user',
+        owner_token: sessionStorage.getItem('_brc_owner_token'),
+        kode_toko: kode
+      });
+      alert(data.message || "User dihapus!");
+      loadData();
+    }
+  </script>
+</body>
+</html>

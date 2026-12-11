@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BRC TECH - Owner Central Hub v3.0</title>
+  <title>BRC TECH - Owner Central Hub v3.1</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <style>
     :root {
@@ -106,7 +106,7 @@
         <i class="fa-solid fa-shield-halved fa-2x" style="color: var(--primary);"></i>
       </div>
       <h2 style="font-size: 22px; font-weight: 900;">BRC TECH OWNER HUB</h2>
-      <p style="color: var(--text-muted); font-size: 13px; margin-top: 6px;">Projek 3 Dynamic Vault v3.0</p>
+      <p style="color: var(--text-muted); font-size: 13px; margin-top: 6px;">Projek 3 Dynamic Vault v3.1</p>
       <input type="password" id="inputPinAdmin" placeholder="Masukkan PIN Owner" autofocus onkeydown="if(event.key==='Enter') verifyOwner()">
       <button id="btnOwnerLogin" class="btn btn-sync" style="width: 100%; justify-content: center; padding: 14px; border-radius: 14px;" onclick="verifyOwner()">
         <i class="fa-solid fa-key"></i> Buka Akses Pusat
@@ -116,7 +116,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="side-header">
-      <div class="side-brand"><i class="fa-solid fa-cube fa-lg"></i> <span>BRC HUB V.3.0</span></div>
+      <div class="side-brand"><i class="fa-solid fa-cube fa-lg"></i> <span>BRC HUB V.3.1</span></div>
       <div class="toggle-sidebar-btn" onclick="toggleSidebar()"><i class="fa-solid fa-xmark"></i></div>
     </div>
 
@@ -139,6 +139,10 @@
       <div class="nav-link" onclick="showSection('secPengaturan', this)">
         <div class="nav-link-left"><i class="fa-solid fa-globe"></i> <span>Kelola Modul Web</span></div>
         <span class="nav-pill-count" id="countBadgeModules">0</span>
+      </div>
+      <div class="nav-link" onclick="showSection('secUpdateApk', this)">
+        <div class="nav-link-left"><i class="fa-solid fa-cloud-arrow-down"></i> <span>Update Versi APK</span></div>
+        <span class="nav-pill-count" id="badgeApkVer">v1.0.0</span>
       </div>
     </nav>
 
@@ -240,11 +244,10 @@
         </div>
       </div>
 
-      <!-- KELOLA MODUL WEB DINAMIS -->
       <div id="secPengaturan" class="section" style="display:none;">
         <div class="card-panel">
           <div class="panel-header">
-            <h3><i class="fa-solid fa-plus-circle" style="color:var(--primary);"></i> Tambah Modul Web Baru (Langsung Aktif di APK)</h3>
+            <h3><i class="fa-solid fa-plus-circle" style="color:var(--primary);"></i> Tambah Modul Web Baru (Anti-Double)</h3>
             <span class="panel-badge">Otomatis Sinkron ke Semua Client</span>
           </div>
           <form onsubmit="addModule(event)">
@@ -281,6 +284,42 @@
           </div>
         </div>
       </div>
+
+      <!-- MENU UPDATE VERSI APK -->
+      <div id="secUpdateApk" class="section" style="display:none;">
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3><i class="fa-solid fa-rocket" style="color:var(--primary);"></i> Kontrol Popup Update APK Client</h3>
+            <span class="panel-badge">Notifikasi Otomatis Saat Versi Baru Dirilis</span>
+          </div>
+          <form onsubmit="saveAppConfig(event)">
+            <div class="form-grid">
+              <div>
+                <label class="form-label">Versi APK Terbaru (Contoh: 1.0.1)</label>
+                <input id="cfgVersion" class="form-input" placeholder="1.0.0" required>
+              </div>
+              <div>
+                <label class="form-label">Mode Update</label>
+                <select id="cfgForce" class="form-input">
+                  <option value="FALSE">Opsional (Bisa klik Nanti)</option>
+                  <option value="TRUE">Wajib Update (Kunci Layar)</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-bottom:14px;">
+              <label class="form-label">Link Download APK (Direct Download Google Drive)</label>
+              <input id="cfgApkUrl" class="form-input" type="url" value="https://drive.google.com/uc?export=download&id=1Lg-mEm7WNCH8W3o_Wk_6H-an5fPDIgwF" placeholder="https://drive.google.com/uc?export=download&id=...">
+            </div>
+            <div style="margin-bottom:16px;">
+              <label class="form-label">Catatan Pembaruan (Tampil di Popup Client)</label>
+              <input id="cfgNotes" class="form-input" placeholder="Perbaikan tampilan Desktop & peningkatan keamanan.">
+            </div>
+            <button id="btnSaveCfg" class="btn btn-sync" type="submit" style="padding:12px 22px;">
+              <i class="fa-solid fa-floppy-disk"></i> Simpan & Kirim Notifikasi Update
+            </button>
+          </form>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -306,6 +345,7 @@
 
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxcRPB-4h3ptAYHUD0b_dADNIhdmUx8xe-7rN6kHGg4ENAzAAIjlLD3Lm9O0YYVNFMgjg/exec";
+    const DEFAULT_APK_LINK = "https://drive.google.com/uc?export=download&id=1Lg-mEm7WNCH8W3o_Wk_6H-an5fPDIgwF";
     let targetKodeSelected = null;
 
     function setTheme(mode, elem) {
@@ -389,13 +429,13 @@
           location.reload();
           return;
         }
-        if (data.success) renderDashboard(data.users || [], data.modules || []);
+        if (data.success) renderDashboard(data.users || [], data.modules || [], data.app_config || {});
       } catch {
         alert("Gagal menghubungkan ke server Google Sheets!");
       }
     }
 
-    function renderDashboard(users, modules) {
+    function renderDashboard(users, modules, appConfig) {
       const now = new Date();
       const pendingUsers = users.filter(u => u.status === 'PENDING');
       const activeUsers  = users.filter(u => u.status === 'ACTIVE');
@@ -413,6 +453,13 @@
       document.getElementById('countBadgeAktif').innerText = activeUsers.length;
       document.getElementById('countBadgeHabis').innerText = nearExpUsers.length;
       document.getElementById('countBadgeModules').innerText = modules.length;
+
+      const ver = appConfig.latest_version || '1.0.0';
+      document.getElementById('badgeApkVer').innerText = 'v' + ver;
+      document.getElementById('cfgVersion').value = ver;
+      document.getElementById('cfgApkUrl').value = appConfig.apk_download_url || DEFAULT_APK_LINK;
+      document.getElementById('cfgNotes').value = appConfig.update_notes || 'Perbaikan tampilan Desktop & peningkatan keamanan.';
+      document.getElementById('cfgForce').value = appConfig.force_update === 'TRUE' ? 'TRUE' : 'FALSE';
 
       document.getElementById('tbodyPending').innerHTML = pendingUsers.length === 0
         ? '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Tidak ada permohonan pendaftaran baru.</td></tr>'
@@ -524,6 +571,27 @@
       });
       alert(res.message || "Modul dihapus!");
       loadData();
+    }
+
+    async function saveAppConfig(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveCfg');
+      btn.disabled = true; btn.innerText = "Menyimpan...";
+      try {
+        const res = await callOwnerApi({
+          action: 'owner_save_config',
+          owner_token: sessionStorage.getItem('_brc_owner_token'),
+          latest_version: document.getElementById('cfgVersion').value.trim(),
+          apk_download_url: document.getElementById('cfgApkUrl').value.trim(),
+          update_notes: document.getElementById('cfgNotes').value.trim(),
+          force_update: document.getElementById('cfgForce').value
+        });
+        alert(res.message || "Konfigurasi tersimpan!");
+        if (res.success) loadData();
+      } catch {
+        alert("Gagal menyimpan konfigurasi update.");
+      }
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Simpan & Kirim Notifikasi Update';
     }
 
     function openAccModal(kode, durasi) {
